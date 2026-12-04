@@ -571,11 +571,67 @@ async function releaseUmgebautPruefungen() {
   }
 }
 
+// init() sortiert kaputte Einträge aus der Cache-Datei aus. Das Zurückschreiben
+// mischt den Platten-Stand wieder hinein und darf dabei genau diese Einträge
+// nicht zurückholen. Sonst kommt beim nächsten Offline-Start ein Release ohne
+// Asset-Liste heraus, und der Build meldet fälschlich fehlende Dateien.
+async function releaseCachePruefungen() {
+  abschnitt('Release-Zwischenspeicher');
+  const github = require(path.join(WURZEL, 'main/github.js'));
+  const echtesFetch = global.fetch;
+  const wurzel = fs.mkdtempSync(path.join(os.tmpdir(), 'hats-relcache-'));
+  try {
+    const datei = path.join(wurzel, 'release-cache.json');
+    const gut = { fetchedAt: 1, etag: 'x', data: { tag: 'v1', assets: [{ name: 'a.zip' }] } };
+    fs.writeFileSync(datei, JSON.stringify({
+      'gut/gut': gut,
+      'kaputt/ohne-assets': { fetchedAt: 1, etag: 'y', data: { tag: 'v9' } },
+      'kaputt/text': 'quatsch',
+    }));
+    github.init(wurzel);
+
+    // Eine erfolgreiche Abfrage löst das Zurückschreiben aus
+    global.fetch = async () => new Response(JSON.stringify({ tag_name: 'v2', assets: [] }), { status: 200 });
+    await github.fetchLatestRelease('neu/neu', { force: true });
+    github.flush();
+
+    const gespeichert = JSON.parse(fs.readFileSync(datei, 'utf8'));
+    pruefe('gültige Einträge bleiben in der Datei', Boolean(gespeichert['gut/gut'] && gespeichert['neu/neu']));
+    pruefe('kaputte Einträge kommen beim Schreiben nicht zurück',
+      !('kaputt/ohne-assets' in gespeichert) && !('kaputt/text' in gespeichert), Object.keys(gespeichert).join(', '));
+
+    // Offline: ein aussortierter Eintrag darf nicht als "alter Stand" auftauchen
+    global.fetch = async () => { throw new Error('offline'); };
+    let ergebnis = null;
+    try {
+      ergebnis = await github.fetchLatestRelease('kaputt/ohne-assets', { force: true });
+    } catch {
+      ergebnis = null;
+    }
+    pruefe('offline kommt kein Release ohne Asset-Liste aus dem Cache',
+      ergebnis === null || Array.isArray(ergebnis.assets), JSON.stringify(ergebnis));
+
+    // Eine Cache-Datei, die gar kein Objekt ist, darf nicht zeichenweise
+    // in den Cache gestreut werden
+    fs.writeFileSync(datei, JSON.stringify('abc'));
+    global.fetch = async () => new Response(JSON.stringify({ tag_name: 'v3', assets: [] }), { status: 200 });
+    await github.fetchLatestRelease('noch/eins', { force: true });
+    github.flush();
+    const nachText = JSON.parse(fs.readFileSync(datei, 'utf8'));
+    pruefe('Cache-Datei als Text wird nicht zerlegt', !('0' in nachText), Object.keys(nachText).join(', '));
+  } finally {
+    global.fetch = echtesFetch;
+    fs.rmSync(wurzel, { recursive: true, force: true });
+  }
+}
+
 // ── Ergebnis ────────────────────────────────────────────────────────────────
 downloadPruefungen()
   .catch((e) => nichtOk('Download-Prüfungen abgebrochen', e.message))
   .then(() => releaseUmgebautPruefungen())
   .catch((e) => nichtOk('Prüfung zum umgebauten Release abgebrochen', e.message))
+  .then(() => releaseCachePruefungen())
+  .catch((e) => nichtOk('Prüfung zum Release-Zwischenspeicher abgebrochen', e.message))
   .then(() => {
     console.log('');
     if (fehler) {

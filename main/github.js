@@ -99,7 +99,18 @@ function writeCache() {
     } catch {
       /* keine/kaputte Datei → ignorieren */
     }
-    cache = { ...disk, ...cache };
+    // Vom Platten-Stand nur übernehmen, was auch init() durchgelassen hätte.
+    // Sonst holt das Zusammenführen genau die Einträge zurück, die init()
+    // aussortiert hat, und offline käme ein Release ohne Asset-Liste heraus.
+    // Ist die Datei gar kein Objekt (etwa ein Text), würde ihn der Spread
+    // sonst Zeichen für Zeichen in den Cache streuen.
+    const vonPlatte = {};
+    if (disk && typeof disk === 'object' && !Array.isArray(disk)) {
+      for (const [key, eintrag] of Object.entries(disk)) {
+        if (eintragBrauchbar(eintrag)) vonPlatte[key] = eintrag;
+      }
+    }
+    cache = { ...vonPlatte, ...cache };
     fs.writeFileSync(cacheFile, JSON.stringify(cache));
   } catch {
     // Cache ist optional – Fehler hier sind nicht kritisch
