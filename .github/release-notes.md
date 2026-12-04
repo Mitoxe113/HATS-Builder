@@ -1,14 +1,14 @@
 ## Deutsch
 
-**Kein Absturz mehr bei einem Schreibfehler während des Downloads.** Wurde die Platte beim Laden einer Komponente oder eines App-Updates voll, oder hat ein Virenscanner die Datei gesperrt, hat sich die App bisher kommentarlos mit einer Fehlermeldung von Windows verabschiedet. Jetzt bricht nur der Vorgang ab, und du bekommst eine normale Meldung mit dem Grund. Das vorhandene Pack bleibt dabei liegen, wie es war.
+**Offline-Start bringt keine falschen Warnungen mehr.** Die App merkt sich die zuletzt gefundenen Releases, damit sie auch ohne Internet weiß, was zu laden ist. Beschädigte Einträge in diesem Zwischenspeicher wurden beim Start zwar aussortiert, beim nächsten Speichern aber wieder hineingemischt. Warst du danach offline, konnte eine Komponente plötzlich als "Datei fehlt im Release" auftauchen, obwohl mit dem Release alles in Ordnung war. Jetzt bleiben aussortierte Einträge draußen.
 
-**Hinweis zur Picofly Toolbox.** GitHub liefert das Repo Ansem-SoD/Picofly derzeit aus rechtlichen Gründen nicht mehr aus. Solange das so bleibt, lässt sich die Toolbox nicht herunterladen. Wenn du sie ausgewählt hast, nimm sie für den Moment heraus, dann läuft der Build wie gewohnt durch.
+**Hinweis zur Picofly Toolbox.** GitHub liefert das Repo Ansem-SoD/Picofly weiterhin aus rechtlichen Gründen nicht aus. Wenn du die Toolbox ausgewählt hast, nimm sie für den Moment heraus, dann läuft der Build wie gewohnt durch.
 
 ## English
 
-**No more crash on a write error during a download.** If your disk filled up while a component or an app update was downloading, or an antivirus locked the file, the app used to quit with a Windows error dialog. Now only that step stops, and you get a normal message that tells you why. Your existing pack stays exactly as it was.
+**Starting offline no longer shows false warnings.** The app remembers the releases it found last, so it knows what to load even without internet. Damaged entries in this cache were dropped at startup, but the next save mixed them right back in. If you were offline after that, a component could suddenly show up as "file missing from the release" even though the release was fine. Dropped entries now stay out.
 
-**A note on the Picofly Toolbox.** GitHub currently no longer serves the Ansem-SoD/Picofly repo for legal reasons. As long as that stays the case, the toolbox cannot be downloaded. If you have it selected, leave it out for now and the build runs through as usual.
+**A note on the Picofly Toolbox.** GitHub still does not serve the Ansem-SoD/Picofly repo for legal reasons. If you have the toolbox selected, leave it out for now and the build runs through as usual.
 
 ---
 
