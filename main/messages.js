@@ -40,6 +40,10 @@ const M = {
     de: 'GitHub hat die Anfrage abgelehnt (403).',
     en: 'GitHub rejected the request (403).',
   },
+  'err.blocked451': {
+    de: 'GitHub stellt dieses Repository aus rechtlichen Gründen derzeit nicht bereit.',
+    en: 'GitHub is currently withholding this repository for legal reasons.',
+  },
   'err.httpStatus': {
     de: 'GitHub antwortete mit Status {0}',
     en: 'GitHub responded with status {0}',

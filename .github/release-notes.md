@@ -1,14 +1,14 @@
 ## Deutsch
 
-**Offline-Start bringt keine falschen Warnungen mehr.** Die App merkt sich die zuletzt gefundenen Releases, damit sie auch ohne Internet weiß, was zu laden ist. Beschädigte Einträge in diesem Zwischenspeicher wurden beim Start zwar aussortiert, beim nächsten Speichern aber wieder hineingemischt. Warst du danach offline, konnte eine Komponente plötzlich als "Datei fehlt im Release" auftauchen, obwohl mit dem Release alles in Ordnung war. Jetzt bleiben aussortierte Einträge draußen.
+**Kein falsches „Offline" mehr.** Seit einigen Tagen hat die App dauerhaft gemeldet, dass du offline bist, obwohl deine Verbindung einwandfrei war. Der Grund: GitHub stellt das Repository der Picofly Toolbox aus rechtlichen Gründen nicht mehr bereit. Die App hat diese eine abgelehnte Abfrage behandelt, als wäre das ganze Internet weg. Jetzt unterscheidet sie das sauber. Offline heißt nur noch offline, und alle anderen Komponenten zeigen wieder ganz normal ihren aktuellen Stand.
 
-**Hinweis zur Picofly Toolbox.** GitHub liefert das Repo Ansem-SoD/Picofly weiterhin aus rechtlichen Gründen nicht aus. Wenn du die Toolbox ausgewählt hast, nimm sie für den Moment heraus, dann läuft der Build wie gewohnt durch.
+**Betroffene Komponenten werden beim Namen genannt.** Klappt die Abfrage für ein einzelnes Projekt nicht, steht auf seiner Karte jetzt „gespeichert" statt „offline", und der Grund steht im Tooltip. Hast du die Komponente ausgewählt, nennt dir auch der Hinweis oben, welche es ist und dass sich das Pack ohne sie wie gewohnt bauen lässt.
 
 ## English
 
-**Starting offline no longer shows false warnings.** The app remembers the releases it found last, so it knows what to load even without internet. Damaged entries in this cache were dropped at startup, but the next save mixed them right back in. If you were offline after that, a component could suddenly show up as "file missing from the release" even though the release was fine. Dropped entries now stay out.
+**No more false "offline".** For a few days the app kept saying you were offline, even though your connection was fine. The reason: GitHub no longer serves the Picofly Toolbox repository for legal reasons. The app treated that one refused lookup as if the whole internet was gone. Now it tells the two apart. Offline only means offline, and every other component shows its current version again as usual.
 
-**A note on the Picofly Toolbox.** GitHub still does not serve the Ansem-SoD/Picofly repo for legal reasons. If you have the toolbox selected, leave it out for now and the build runs through as usual.
+**Affected components are named.** If the lookup fails for a single project, its card now says "cached" instead of "offline", and the tooltip tells you why. If you have that component selected, the notice at the top also names it and tells you the pack builds as usual without it.
 
 ---
 

@@ -137,9 +137,18 @@ function flush() {
   if (persistDirty) writeCache();
 }
 
+// Jeder Fehler mit HTTP-Status trägt ihn als err.status. Daran erkennt cached(),
+// dass GitHub geantwortet hat, wir also online sind. Nur ein Fehler ohne Status
+// (fetch kam gar nicht durch) bedeutet wirklich offline.
+function httpFehler(message, status) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
 function checkStatus(res) {
   if (res.status === 401) {
-    throw new Error(mt('err.tokenInvalid'));
+    throw httpFehler(mt('err.tokenInvalid'), 401);
   }
   if (res.status === 403 || res.status === 429) {
     if (res.headers.get('x-ratelimit-remaining') === '0') {
@@ -150,14 +159,20 @@ function checkStatus(res) {
             minute: '2-digit',
           })
         : null;
-      const err = new Error(mt('err.rateLimit', time ? mt('err.resetAt', time) : ''));
+      const err = httpFehler(mt('err.rateLimit', time ? mt('err.resetAt', time) : ''), res.status);
       err.rateLimited = true; // sprachunabhängiges Flag für den Renderer
       throw err;
     }
-    throw new Error(mt('err.rejected403'));
+    throw httpFehler(mt('err.rejected403'), res.status);
+  }
+  // 451: GitHub hält das Repo aus rechtlichen Gründen zurück (z. B. nach einer
+  // DMCA-Meldung). Das bleibt so, bis der Entwickler es klärt, deshalb eine
+  // eigene, verständliche Meldung statt der nackten Zahl.
+  if (res.status === 451) {
+    throw httpFehler(mt('err.blocked451'), 451);
   }
   if (!res.ok) {
-    throw new Error(mt('err.httpStatus', res.status));
+    throw httpFehler(mt('err.httpStatus', res.status), res.status);
   }
 }
 
@@ -201,7 +216,7 @@ async function cached(key, force, fetcher) {
         // 304: Release unverändert – TTL auffrischen, Anfrage war "gratis".
         // Ohne Eintrag dürfte das nicht vorkommen (wir hätten kein ETag
         // mitgeschickt), aber verlassen wollen wir uns darauf nicht.
-        if (!entry) throw new Error(mt('err.httpStatus', 304));
+        if (!entry) throw httpFehler(mt('err.httpStatus', 304), 304);
         cache[key] = { ...entry, fetchedAt: Date.now() };
         persist();
         return { ...entry.data, stale: false, fromCache: true };
@@ -211,13 +226,17 @@ async function cached(key, force, fetcher) {
       return { ...result.data, stale: false, fromCache: false };
     } catch (err) {
       if (entry) {
-        // Offline oder Rate-Limit: alter Stand ist besser als gar keiner
+        // Offline, Rate-Limit oder ein einzelnes gesperrtes Repo: alter Stand
+        // ist besser als gar keiner. Wichtig ist aber, das auseinanderzuhalten.
+        // Sonst meldet die Oberfläche "offline", sobald ein einziges Repo
+        // nicht erreichbar ist, obwohl alle anderen Abfragen klappen.
         return {
           ...entry.data,
           stale: true,
           fromCache: true,
           staleReason: err.message,
           staleRateLimited: !!err.rateLimited,
+          staleOffline: !err.rateLimited && !err.status,
         };
       }
       throw err;

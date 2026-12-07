@@ -227,7 +227,14 @@ function registerIpc() {
           // das Problem auf der Karte, bevor jemand auf Erstellen drückt.
           results[c.id] = { ok: true, ...r, assetMissing: builder.fehltAsset(c, r) };
         } catch (err) {
-          results[c.id] = { ok: false, error: err.message, rateLimited: !!err.rateLimited };
+          // Offline heißt: GitHub hat gar nicht geantwortet. Ein Fehler mit
+          // HTTP-Status betrifft nur dieses eine Repo.
+          results[c.id] = {
+            ok: false,
+            error: err.message,
+            rateLimited: !!err.rateLimited,
+            offline: !err.rateLimited && !err.status,
+          };
         }
       })
     );

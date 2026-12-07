@@ -240,9 +240,18 @@ function releaseBadge(id) {
     return badge;
   }
   const wrap = el('span');
-  const version = el('span', 'badge version', rel.tag + (rel.stale ? t('badge.offline') : ''));
+  // "offline" nur, wenn GitHub wirklich nicht erreichbar war. Hat GitHub für
+  // dieses eine Repo abgelehnt, ist es der gespeicherte Stand, und der Grund
+  // steht im Tooltip.
+  const zusatz = !rel.stale ? '' : rel.staleOffline ? t('badge.offline') : t('badge.cached');
+  const version = el('span', 'badge version', rel.tag + zusatz);
   // Die Release-Notizen holen wir ohnehin mit, also auch anzeigen
-  version.title = rel.body ? t('notes.hint') : rel.name || '';
+  version.title =
+    rel.stale && !rel.staleOffline && rel.staleReason
+      ? rel.staleReason
+      : rel.body
+        ? t('notes.hint')
+        : rel.name || '';
   if (rel.body || rel.htmlUrl) {
     version.classList.add('clickable');
     version.addEventListener('click', () => showNotes(id));
@@ -372,22 +381,38 @@ function renderReleaseStatus() {
     status.className = 'release-status';
     return;
   }
-  const failed = all.filter((r) => !r.ok).length;
-  const stale = all.filter((r) => r.ok && r.stale).length;
+  // Ein Problem, das nur ein einzelnes Repo betrifft (gesperrt, gelöscht, 404),
+  // ist etwas anderes als offline oder Rate-Limit. Früher lief beides in einen
+  // Topf, und ein einziges gesperrtes Repo ließ die App dauerhaft "offline"
+  // melden. Ältere Ergebnisse ohne die Flags gelten wie bisher als offline.
+  const nurDiesesRepo = (r) =>
+    !r.ok ? !r.rateLimited && r.offline === false : r.stale && !r.staleRateLimited && r.staleOffline === false;
+  const failed = all.filter((r) => !r.ok && !nurDiesesRepo(r)).length;
+  const stale = all.filter((r) => r.ok && r.stale && !nurDiesesRepo(r)).length;
   const rateLimitMsg =
     (all.find((r) => !r.ok && r.rateLimited) || {}).error ||
     (all.find((r) => r.ok && r.stale && r.staleRateLimited) || {}).staleReason;
   // Nur ausgewählte Komponenten zählen hier: Ein unpassendes Release bei etwas,
   // das gar nicht ins Pack soll, ist für den Moment kein Grund zur Warnung.
+  const ausgewaehlt = (id) => state.components.some((c) => c.id === id) && isSelected(id);
   const unpassend = Object.entries(state.releases)
-    .filter(([id, r]) => r.ok && r.assetMissing && state.components.some((c) => c.id === id) && isSelected(id))
+    .filter(([id, r]) => r.ok && r.assetMissing && ausgewaehlt(id))
     .map(([id]) => nameOf(id));
+  const repoProbleme = Object.entries(state.releases).filter(([id, r]) => nurDiesesRepo(r) && ausgewaehlt(id));
   if (failed) {
     status.className = 'release-status visible warn';
     status.textContent = rateLimitMsg ? t('status.failed', failed, rateLimitMsg) : t('status.failedGeneric', failed);
   } else if (unpassend.length) {
     status.className = 'release-status visible warn';
     status.textContent = t('status.assetMissing', unpassend.join(', '));
+  } else if (repoProbleme.length) {
+    const [, erstes] = repoProbleme[0];
+    status.className = 'release-status visible warn';
+    status.textContent = t(
+      'status.repoProblem',
+      repoProbleme.map(([id]) => nameOf(id)).join(', '),
+      erstes.ok ? erstes.staleReason : erstes.error
+    );
   } else if (stale) {
     status.className = 'release-status visible warn';
     status.textContent = rateLimitMsg ? t('status.staleRate', rateLimitMsg) : t('status.staleOffline');

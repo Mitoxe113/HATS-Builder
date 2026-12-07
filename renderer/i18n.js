@@ -53,6 +53,7 @@ window.I18N = {
     'badge.unreachable': 'nicht erreichbar',
     'badge.required': 'Pflicht',
     'badge.offline': ' (offline)',
+    'badge.cached': ' (gespeichert)',
     'badge.assetMissing': 'Release passt nicht',
     'badge.assetMissing.title':
       'Im aktuellen Release fehlt die Datei, die HATS Builder erwartet. Vermutlich hat der Entwickler etwas umgebaut. Mit dieser Komponente lässt sich gerade kein Pack bauen.',
@@ -68,6 +69,7 @@ window.I18N = {
       'Bei {0} passt das aktuelle Release nicht mehr. Wähl die Komponente ab, sonst lässt sich das Pack nicht bauen.',
     'status.staleRate': 'Ich zeige die gespeicherten Versionen. {0}',
     'status.staleOffline': 'Offline. Ich zeige die zuletzt bekannten Versionen aus dem Cache.',
+    'status.repoProblem': 'Bei {0} klappt die Abfrage gerade nicht: {1} Ohne diese Komponente lässt sich das Pack wie gewohnt bauen.',
     'status.allCurrent': 'Alles auf dem neuesten Stand. Das jüngste Release ist vom {0}.',
     'status.allCurrentNoDate': 'Alles auf dem neuesten Stand.',
     'status.checkFailed': 'Der Versions-Check hat nicht geklappt. {0}',
@@ -225,6 +227,7 @@ window.I18N = {
     'badge.unreachable': 'unreachable',
     'badge.required': 'Required',
     'badge.offline': ' (offline)',
+    'badge.cached': ' (cached)',
     'badge.assetMissing': 'Release mismatch',
     'badge.assetMissing.title':
       'The current release is missing the file HATS Builder expects. The developer probably changed something. A pack cannot be built with this component right now.',
@@ -240,6 +243,7 @@ window.I18N = {
       'The current release of {0} no longer matches. Deselect it, otherwise the pack cannot be built.',
     'status.staleRate': "I'm showing the cached versions. {0}",
     'status.staleOffline': "You're offline, so I'm showing the last known versions from the cache.",
+    'status.repoProblem': "The lookup for {0} isn't working right now: {1} Without this component the pack builds as usual.",
     'status.allCurrent': 'Everything is up to date. The latest release is from {0}.',
     'status.allCurrentNoDate': 'Everything is up to date.',
     'status.checkFailed': "The version check didn't work. {0}",

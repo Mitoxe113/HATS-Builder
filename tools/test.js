@@ -619,6 +619,19 @@ async function releaseCachePruefungen() {
     github.flush();
     const nachText = JSON.parse(fs.readFileSync(datei, 'utf8'));
     pruefe('Cache-Datei als Text wird nicht zerlegt', !('0' in nachText), Object.keys(nachText).join(', '));
+
+    // Ein einzelnes gesperrtes Repo (451) ist nicht "offline". Früher hat das
+    // die ganze App dauerhaft als offline gemeldet, weil Picofly gesperrt wurde.
+    global.fetch = async () => new Response('{}', { status: 451 });
+    const gesperrt = await github.fetchLatestRelease('noch/eins', { force: true });
+    pruefe('gesperrtes Repo liefert den gespeicherten Stand', gesperrt.stale === true && gesperrt.tag === 'v3');
+    pruefe('gesperrtes Repo gilt nicht als offline', gesperrt.staleOffline === false, JSON.stringify(gesperrt));
+    pruefe('gesperrtes Repo nennt einen verständlichen Grund', /rechtlichen|legal/.test(gesperrt.staleReason || ''), gesperrt.staleReason);
+
+    // Kommt fetch gar nicht durch, ist das wirklich offline
+    global.fetch = async () => { throw new TypeError('fetch failed'); };
+    const weg = await github.fetchLatestRelease('noch/eins', { force: true });
+    pruefe('ohne Verbindung gilt es als offline', weg.stale === true && weg.staleOffline === true, JSON.stringify(weg));
   } finally {
     global.fetch = echtesFetch;
     fs.rmSync(wurzel, { recursive: true, force: true });
