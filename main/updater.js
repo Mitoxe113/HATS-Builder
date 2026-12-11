@@ -156,13 +156,14 @@ function buildPortableScript(datei, ziel, pid, marker) {
   ].join('\r\n');
 }
 
-// Wartet kurz darauf, dass die Datei auftaucht.
-function warteAufDatei(datei, msMax) {
+// Wartet kurz darauf, dass die Datei auftaucht. aufgeben() erlaubt, früher
+// aufzuhören, wenn schon feststeht, dass sie nie kommen wird.
+function warteAufDatei(datei, msMax, aufgeben = () => false) {
   return new Promise((resolve) => {
     const bis = Date.now() + msMax;
     const schauen = () => {
       if (fs.existsSync(datei)) return resolve(true);
-      if (Date.now() > bis) return resolve(false);
+      if (aufgeben() || Date.now() > bis) return resolve(false);
       setTimeout(schauen, 100);
     };
     schauen();
@@ -179,16 +180,25 @@ async function installPortable(datei, app) {
   fs.rmSync(marker, { force: true });
   fs.writeFileSync(skript, buildPortableScript(datei, ziel, process.pid, marker), 'utf8');
 
-  spawn(
+  // Lässt sich PowerShell gar nicht starten (fehlt, per Richtlinie gesperrt),
+  // meldet spawn das als 'error'-Ereignis. Ohne Zuhörer reißt so ein Ereignis
+  // den ganzen Hauptprozess um, und die Meldung unten käme nie an. Mit Zuhörer
+  // wissen wir außerdem sofort Bescheid und müssen nicht die volle Zeit warten.
+  let startFehler = false;
+  const kind = spawn(
     'powershell.exe',
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', skript],
     { detached: true, stdio: 'ignore' }
-  ).unref();
+  );
+  kind.on('error', () => {
+    startFehler = true;
+  });
+  kind.unref();
 
   // Erst beenden, wenn der Helfer sich gemeldet hat. Läuft er nicht an, bleibt
   // die App offen und der Nutzer bekommt eine Fehlermeldung statt ins Leere zu
   // greifen.
-  if (!(await warteAufDatei(marker, 5000))) {
+  if (!(await warteAufDatei(marker, 5000, () => startFehler))) {
     fs.rmSync(skript, { force: true });
     throw new Error(mt('err.updateStartFailed'));
   }

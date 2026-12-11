@@ -1,14 +1,10 @@
 ## Deutsch
 
-**Kein falsches „Offline" mehr.** Seit einigen Tagen hat die App dauerhaft gemeldet, dass du offline bist, obwohl deine Verbindung einwandfrei war. Der Grund: GitHub stellt das Repository der Picofly Toolbox aus rechtlichen Gründen nicht mehr bereit. Die App hat diese eine abgelehnte Abfrage behandelt, als wäre das ganze Internet weg. Jetzt unterscheidet sie das sauber. Offline heißt nur noch offline, und alle anderen Komponenten zeigen wieder ganz normal ihren aktuellen Stand.
-
-**Betroffene Komponenten werden beim Namen genannt.** Klappt die Abfrage für ein einzelnes Projekt nicht, steht auf seiner Karte jetzt „gespeichert" statt „offline", und der Grund steht im Tooltip. Hast du die Komponente ausgewählt, nennt dir auch der Hinweis oben, welche es ist und dass sich das Pack ohne sie wie gewohnt bauen lässt.
+**Das Update der portablen Fassung stürzt nicht mehr ab.** Die portable EXE spielt ein Update über ein kleines PowerShell-Skript ein. Ließ sich PowerShell auf deinem Rechner nicht starten, etwa weil eine Richtlinie es sperrt, ist die ganze App mit einer Fehlermeldung von Windows abgestürzt. Jetzt bleibt sie offen und sagt dir, dass das Update nicht gestartet werden konnte. Die geladene Datei liegt dann in deinen Downloads, und du kannst sie von Hand ausführen.
 
 ## English
 
-**No more false "offline".** For a few days the app kept saying you were offline, even though your connection was fine. The reason: GitHub no longer serves the Picofly Toolbox repository for legal reasons. The app treated that one refused lookup as if the whole internet was gone. Now it tells the two apart. Offline only means offline, and every other component shows its current version again as usual.
-
-**Affected components are named.** If the lookup fails for a single project, its card now says "cached" instead of "offline", and the tooltip tells you why. If you have that component selected, the notice at the top also names it and tells you the pack builds as usual without it.
+**Updating the portable version no longer crashes.** The portable EXE applies an update through a small PowerShell script. If PowerShell could not be started on your PC, for example because a policy blocks it, the whole app crashed with a Windows error. Now it stays open and tells you that the update could not be started. The downloaded file is then in your downloads, and you can run it yourself.
 
 ---
 

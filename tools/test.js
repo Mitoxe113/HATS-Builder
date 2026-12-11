@@ -638,6 +638,45 @@ async function releaseCachePruefungen() {
   }
 }
 
+// Startet der Helfer für das portable Update gar nicht erst (PowerShell fehlt
+// oder ist gesperrt), meldet spawn das als 'error'-Ereignis. Ohne Zuhörer riss
+// das den ganzen Hauptprozess um, statt die vorbereitete Meldung zu zeigen.
+// Hier läuft kein Windows, powershell.exe fehlt also wirklich.
+async function portableUpdatePruefungen() {
+  abschnitt('Portables Update');
+  const updater = require(path.join(WURZEL, 'main/updater.js'));
+  const wurzel = fs.mkdtempSync(path.join(os.tmpdir(), 'hats-portable-'));
+  const datei = path.join(wurzel, 'HATS-Builder-Portable.exe');
+  fs.writeFileSync(datei, 'neu');
+  const vorher = process.env.PORTABLE_EXECUTABLE_FILE;
+  process.env.PORTABLE_EXECUTABLE_FILE = path.join(wurzel, 'alt.exe');
+  let unbehandelt = null;
+  const merken = (e) => {
+    unbehandelt = e;
+  };
+  process.on('uncaughtException', merken);
+  let beendet = false;
+  let fehlerMeldung = null;
+  const start = Date.now();
+  try {
+    await updater.install(datei, { quit: () => { beendet = true; } });
+  } catch (e) {
+    fehlerMeldung = e;
+  } finally {
+    // Kurz warten, damit ein verspätetes 'error'-Ereignis noch auffällt
+    await new Promise((r) => setTimeout(r, 400));
+    process.removeListener('uncaughtException', merken);
+    if (vorher === undefined) delete process.env.PORTABLE_EXECUTABLE_FILE;
+    else process.env.PORTABLE_EXECUTABLE_FILE = vorher;
+    fs.rmSync(wurzel, { recursive: true, force: true });
+  }
+  pruefe('fehlender Update-Helfer reißt die App nicht um', !unbehandelt, unbehandelt && unbehandelt.message);
+  pruefe('fehlender Update-Helfer ergibt die verständliche Meldung',
+    fehlerMeldung && fehlerMeldung.message === messages.mt('err.updateStartFailed'), fehlerMeldung && fehlerMeldung.message);
+  pruefe('ohne laufenden Helfer bleibt die App offen', !beendet);
+  pruefe('ein Startfehler wird sofort erkannt statt nach Ablauf der Wartezeit', Date.now() - start < 3000, `${Date.now() - start} ms`);
+}
+
 // ── Ergebnis ────────────────────────────────────────────────────────────────
 downloadPruefungen()
   .catch((e) => nichtOk('Download-Prüfungen abgebrochen', e.message))
@@ -645,6 +684,8 @@ downloadPruefungen()
   .catch((e) => nichtOk('Prüfung zum umgebauten Release abgebrochen', e.message))
   .then(() => releaseCachePruefungen())
   .catch((e) => nichtOk('Prüfung zum Release-Zwischenspeicher abgebrochen', e.message))
+  .then(() => portableUpdatePruefungen())
+  .catch((e) => nichtOk('Prüfung zum portablen Update abgebrochen', e.message))
   .then(() => {
     console.log('');
     if (fehler) {
