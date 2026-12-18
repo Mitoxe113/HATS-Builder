@@ -44,9 +44,13 @@ const M = {
     de: 'GitHub stellt dieses Repository aus rechtlichen Gründen derzeit nicht bereit.',
     en: 'GitHub is currently withholding this repository for legal reasons.',
   },
+  'err.lookupFailed': {
+    de: 'Die aktuelle Version von {0} ließ sich nicht abfragen. {1} Am Zielordner wurde nichts verändert.',
+    en: 'The current version of {0} could not be looked up. {1} Nothing in the target folder was changed.',
+  },
   'err.httpStatus': {
-    de: 'GitHub antwortete mit Status {0}',
-    en: 'GitHub responded with status {0}',
+    de: 'GitHub antwortete mit Status {0}.',
+    en: 'GitHub responded with status {0}.',
   },
   'err.folderNotEmpty': {
     de: 'Der Ordner "{0}" ist nicht leer und wurde nicht vom HATS Builder erstellt. Bitte einen leeren Ordner wählen, damit keine fremden Dateien gelöscht werden.',

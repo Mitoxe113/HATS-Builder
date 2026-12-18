@@ -565,6 +565,30 @@ async function releaseUmgebautPruefungen() {
       fs.readFileSync(path.join(ziel, 'switch', 'vorhanden.nro'), 'utf8') === 'funktioniert');
     pruefe('der Marker bleibt vollständig',
       (builder.readPackInfo(ziel) || {}).complete === true);
+
+    // Ein einzelnes Repo ist gesperrt oder gelöscht (so geschehen bei Picofly).
+    // Die Meldung muss die Komponente nennen, sonst weiß niemand, was er
+    // abwählen soll. Status und Flags dürfen dabei nicht verloren gehen.
+    github.fetchLatest = async (comp) => {
+      if (comp.id !== 'hekate') return { tag: 'v1', assets: [] };
+      const err = new Error(messages.mt('err.blocked451'));
+      err.status = 451;
+      throw err;
+    };
+    let gesperrt = null;
+    try {
+      await builder.buildPack({ outputDir: ziel, selectedIds: [], hekateConfig: {} }, () => {});
+    } catch (e) {
+      gesperrt = e;
+    }
+    pruefe('gesperrtes Repo bricht den Build ab', gesperrt !== null);
+    pruefe('die Meldung nennt die gesperrte Komponente',
+      /Hekate/.test((gesperrt && gesperrt.message) || ''), gesperrt && gesperrt.message);
+    pruefe('die Meldung behält den Grund',
+      /rechtlichen|legal/.test((gesperrt && gesperrt.message) || ''), gesperrt && gesperrt.message);
+    pruefe('der HTTP-Status bleibt erhalten', gesperrt && gesperrt.status === 451);
+    pruefe('auch dann bleibt das vorhandene Pack unangetastet',
+      fs.readFileSync(path.join(ziel, 'switch', 'vorhanden.nro'), 'utf8') === 'funktioniert');
   } finally {
     github.fetchLatest = echtesFetchLatest;
     fs.rmSync(wurzel, { recursive: true, force: true });

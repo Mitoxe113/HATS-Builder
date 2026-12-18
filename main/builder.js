@@ -371,7 +371,17 @@ async function buildPack({ outputDir, selectedIds, hekateConfig, signal }, emit)
   const releases = {};
   for (const comp of selected) {
     throwIfAborted(signal);
-    releases[comp.id] = await github.fetchLatest(comp);
+    try {
+      releases[comp.id] = await github.fetchLatest(comp);
+    } catch (err) {
+      // Die Meldung aus github.js kennt nur das Repo, nicht die Komponente.
+      // Ohne den Namen stünde bei über 30 Komponenten nur "GitHub stellt dieses
+      // Repository nicht bereit" da, und niemand wüsste, was abzuwählen ist.
+      // So geschehen mit Picofly nach der Sperre. Status und Flags bleiben
+      // erhalten, nur der Text bekommt den Namen vorangestellt.
+      err.message = mt('err.lookupFailed', comp.name, err.message);
+      throw err;
+    }
   }
 
   // Erst prüfen, ob jedes Release noch zu seinen Regeln passt, und zwar bevor

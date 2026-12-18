@@ -1,10 +1,14 @@
 ## Deutsch
 
-**Das Update der portablen Fassung stürzt nicht mehr ab.** Die portable EXE spielt ein Update über ein kleines PowerShell-Skript ein. Ließ sich PowerShell auf deinem Rechner nicht starten, etwa weil eine Richtlinie es sperrt, ist die ganze App mit einer Fehlermeldung von Windows abgestürzt. Jetzt bleibt sie offen und sagt dir, dass das Update nicht gestartet werden konnte. Die geladene Datei liegt dann in deinen Downloads, und du kannst sie von Hand ausführen.
+**Beim Bauen siehst du jetzt, welche Komponente nicht abrufbar ist.** Ist das Repo einer einzelnen Komponente gesperrt oder gelöscht, brach das Erstellen bisher mit einer Meldung wie „GitHub stellt dieses Repository aus rechtlichen Gründen derzeit nicht bereit“ ab, ohne zu sagen, um welche Komponente es geht. Bei über 30 Komponenten war das ein Ratespiel. Jetzt steht der Name in der Meldung, und du weißt sofort, was du abwählen musst. Dein vorhandenes Pack bleibt dabei wie bisher unangetastet.
+
+**Hinweis zur Picofly Toolbox.** Das Repo Ansem-SoD/Picofly wurde im November nach einer DMCA-Meldung von GitHub entfernt. Solange es dort keinen offiziellen Ersatz gibt, lässt sich die Komponente nicht laden. Wähl sie ab, dann baut das Pack wie gewohnt.
 
 ## English
 
-**Updating the portable version no longer crashes.** The portable EXE applies an update through a small PowerShell script. If PowerShell could not be started on your PC, for example because a policy blocks it, the whole app crashed with a Windows error. Now it stays open and tells you that the update could not be started. The downloaded file is then in your downloads, and you can run it yourself.
+**When building, you now see which component cannot be fetched.** If the repo of a single component was blocked or deleted, building used to stop with a message like "GitHub is currently withholding this repository for legal reasons" without saying which component it was about. With more than 30 components that was a guessing game. Now the name is in the message, and you know right away what to deselect. Your existing pack stays untouched as before.
+
+**A note on the Picofly Toolbox.** The repo Ansem-SoD/Picofly was removed by GitHub in November after a DMCA notice. As long as there is no official replacement, the component cannot be downloaded. Deselect it and the pack builds as usual.
 
 ---
 
