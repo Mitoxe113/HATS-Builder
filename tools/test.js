@@ -665,7 +665,8 @@ async function releaseCachePruefungen() {
 // Startet der Helfer für das portable Update gar nicht erst (PowerShell fehlt
 // oder ist gesperrt), meldet spawn das als 'error'-Ereignis. Ohne Zuhörer riss
 // das den ganzen Hauptprozess um, statt die vorbereitete Meldung zu zeigen.
-// Hier läuft kein Windows, powershell.exe fehlt also wirklich.
+// Der leere PATH sorgt dafür, dass powershell.exe auch unter Windows fehlt. Der
+// Release-Build läuft dort, und ohne das startete der Test das echte Skript.
 async function portableUpdatePruefungen() {
   abschnitt('Portables Update');
   const updater = require(path.join(WURZEL, 'main/updater.js'));
@@ -673,7 +674,9 @@ async function portableUpdatePruefungen() {
   const datei = path.join(wurzel, 'HATS-Builder-Portable.exe');
   fs.writeFileSync(datei, 'neu');
   const vorher = process.env.PORTABLE_EXECUTABLE_FILE;
+  const pathVorher = process.env.PATH;
   process.env.PORTABLE_EXECUTABLE_FILE = path.join(wurzel, 'alt.exe');
+  process.env.PATH = '';
   let unbehandelt = null;
   const merken = (e) => {
     unbehandelt = e;
@@ -692,6 +695,7 @@ async function portableUpdatePruefungen() {
     process.removeListener('uncaughtException', merken);
     if (vorher === undefined) delete process.env.PORTABLE_EXECUTABLE_FILE;
     else process.env.PORTABLE_EXECUTABLE_FILE = vorher;
+    process.env.PATH = pathVorher;
     fs.rmSync(wurzel, { recursive: true, force: true });
   }
   pruefe('fehlender Update-Helfer reißt die App nicht um', !unbehandelt, unbehandelt && unbehandelt.message);
@@ -699,6 +703,42 @@ async function portableUpdatePruefungen() {
     fehlerMeldung && fehlerMeldung.message === messages.mt('err.updateStartFailed'), fehlerMeldung && fehlerMeldung.message);
   pruefe('ohne laufenden Helfer bleibt die App offen', !beendet);
   pruefe('ein Startfehler wird sofort erkannt statt nach Ablauf der Wartezeit', Date.now() - start < 3000, `${Date.now() - start} ms`);
+}
+
+// Der ganze Weg mit echter PowerShell, nur unter Windows möglich: Ein eigener
+// Prozess spielt die App, ruft install() auf und beendet sich. Danach muss der
+// Helfer die Datei getauscht und die neue gestartet haben. Bis 1.3.8 lief das
+// Skript nie an, weil PowerShell losgelöst (detached) gestartet wurde.
+async function portableTauschPruefungen() {
+  if (process.platform !== 'win32') return;
+  // Umlaut, Leerzeichen und Apostroph, wie sie in Benutzernamen vorkommen
+  const wurzel = fs.mkdtempSync(path.join(os.tmpdir(), "hats tausch Jürgen's "));
+  const neu = path.join(wurzel, 'neu.cmd');
+  const alt = path.join(wurzel, 'alt.cmd');
+  const beleg = path.join(wurzel, 'gestartet.txt');
+  const inhalt = '@echo ok> "%~dp0gestartet.txt"\r\n@exit\r\n';
+  fs.writeFileSync(neu, inhalt);
+  fs.writeFileSync(alt, 'alt');
+  const code = `require(${JSON.stringify(path.join(WURZEL, 'main/updater.js'))})
+    .install(${JSON.stringify(neu)}, { quit: () => process.exit(0) })
+    .catch((e) => { console.error(e.message); process.exit(1); });`;
+  const lauf = require('child_process').spawnSync(process.execPath, ['-e', code], {
+    env: { ...process.env, PORTABLE_EXECUTABLE_FILE: alt, TEMP: wurzel, TMP: wurzel },
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  pruefe('der Update-Helfer läuft an, die App beendet sich', lauf.status === 0, lauf.stderr);
+  const bis = Date.now() + 30000;
+  const fertig = () => fs.existsSync(beleg) && !fs.existsSync(neu) &&
+    !fs.readdirSync(wurzel).some((n) => n.startsWith('hats-update-'));
+  while (lauf.status === 0 && !fertig() && Date.now() < bis) await new Promise((r) => setTimeout(r, 200));
+  pruefe('der Helfer überlebt das Ende der App und tauscht die Datei', fs.readFileSync(alt, 'utf8') === inhalt);
+  pruefe('danach startet die neue Fassung und der Helfer räumt auf', fertig(), fs.readdirSync(wurzel).join(', '));
+  try {
+    fs.rmSync(wurzel, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch {
+    /* Aufräumen im Temp-Ordner ist Kür */
+  }
 }
 
 // ── Ergebnis ────────────────────────────────────────────────────────────────
@@ -710,6 +750,8 @@ downloadPruefungen()
   .catch((e) => nichtOk('Prüfung zum Release-Zwischenspeicher abgebrochen', e.message))
   .then(() => portableUpdatePruefungen())
   .catch((e) => nichtOk('Prüfung zum portablen Update abgebrochen', e.message))
+  .then(() => portableTauschPruefungen())
+  .catch((e) => nichtOk('Prüfung zum Austausch der portablen EXE abgebrochen', e.message))
   .then(() => {
     console.log('');
     if (fehler) {

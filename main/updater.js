@@ -184,21 +184,34 @@ async function installPortable(datei, app) {
   // meldet spawn das als 'error'-Ereignis. Ohne Zuhörer reißt so ein Ereignis
   // den ganzen Hauptprozess um, und die Meldung unten käme nie an. Mit Zuhörer
   // wissen wir außerdem sofort Bescheid und müssen nicht die volle Zeit warten.
+  //
+  // Hier darf kein detached: true stehen: Windows PowerShell bekommt dann keine
+  // Konsole und beendet sich sofort mit Code 0, ohne das Skript auszuführen.
+  // Ohne detached beendet Windows den Kindprozess aber zusammen mit der App.
+  // Deshalb startet eine erste PowerShell den eigentlichen Helfer über
+  // Start-Process. Der hängt dann nicht mehr an uns und überlebt das Beenden.
+  const helferArgs = `-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${skript}"`;
   let startFehler = false;
   const kind = spawn(
     'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', skript],
-    { detached: true, stdio: 'ignore' }
+    [
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+      `try { Start-Process -FilePath powershell.exe -WindowStyle Hidden -ArgumentList '${psQuote(helferArgs)}' -ErrorAction Stop } catch { exit 1 }`,
+    ],
+    { windowsHide: true, stdio: 'ignore' }
   );
   kind.on('error', () => {
     startFehler = true;
+  });
+  kind.on('exit', (code) => {
+    if (code !== 0) startFehler = true;
   });
   kind.unref();
 
   // Erst beenden, wenn der Helfer sich gemeldet hat. Läuft er nicht an, bleibt
   // die App offen und der Nutzer bekommt eine Fehlermeldung statt ins Leere zu
   // greifen.
-  if (!(await warteAufDatei(marker, 5000, () => startFehler))) {
+  if (!(await warteAufDatei(marker, 15000, () => startFehler))) {
     fs.rmSync(skript, { force: true });
     throw new Error(mt('err.updateStartFailed'));
   }
