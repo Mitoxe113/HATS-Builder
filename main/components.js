@@ -409,29 +409,6 @@ const COMPONENTS = [
     assets: [{ match: /^hwfly_toolbox\.bin$/, action: 'copy', target: 'bootloader/payloads/hwfly_toolbox.bin' }],
   },
   {
-    id: 'picoflytoolbox',
-    name: 'Picofly Toolbox',
-    repo: 'Ansem-SoD/Picofly',
-    // Das Repo hat keine Releases, die Dateien liegen im Ordner Firmwares.
-    // Über den Ordner statt über einen festen Dateinamen, damit ein
-    // Versionssprung (0.2 auf 0.3) von allein mitgenommen wird.
-    source: 'dir',
-    branch: 'main',
-    dir: 'Firmwares',
-    category: 'tools',
-    description: {
-      de: 'Werkzeugkasten für Picofly-Modchips: Zustand des Chips auslesen, Fehlercodes anzeigen, Chip-Firmware aktualisieren. Wird über Hekate → Payloads gestartet.',
-      en: 'Toolbox for Picofly modchips: read the chip state, show error codes, update the chip firmware. Launched via Hekate → Payloads.',
-    },
-    // Bewusst nur die Toolbox. Im selben Ordner liegen die Chip-Firmware und
-    // eine update.bin, die beide nichts im Payload-Menü verloren haben. Der
-    // Entwickler rät ausdrücklich davon ab, die update.bin über Hekate zu
-    // starten, das zerschießt die Installation.
-    assets: [
-      { match: /^picofly_toolbox.*\.bin$/i, action: 'copy', target: 'bootloader/payloads/picofly_toolbox.bin' },
-    ],
-  },
-  {
     id: 'hwtest',
     name: 'HWTest RCM',
     repo: 'Creased/HWTest-RCM',

@@ -6,7 +6,7 @@
 
 **Beim Bauen siehst du jetzt, welche Komponente nicht abrufbar ist.** Ist das Repo einer einzelnen Komponente gesperrt oder gelöscht, brach das Erstellen bisher mit einer Meldung wie „GitHub stellt dieses Repository aus rechtlichen Gründen derzeit nicht bereit“ ab, ohne zu sagen, um welche Komponente es geht. Bei über 30 Komponenten war das ein Ratespiel. Jetzt steht der Name in der Meldung, und du weißt sofort, was du abwählen musst. Dein vorhandenes Pack bleibt dabei wie bisher unangetastet.
 
-**Hinweis zur Picofly Toolbox.** Das Repo Ansem-SoD/Picofly wurde im November nach einer DMCA-Meldung von GitHub entfernt. Solange es dort keinen offiziellen Ersatz gibt, lässt sich die Komponente nicht laden. Wähl sie ab, dann baut das Pack wie gewohnt.
+**Die Picofly Toolbox ist nicht mehr dabei.** GitHub hat das Repo Ansem-SoD/Picofly im November nach einer DMCA-Meldung gesperrt, die Datei lässt sich dort also nicht mehr laden. Hattest du sie ausgewählt, musst du nichts tun: Dein Pack baut ab jetzt einfach ohne sie.
 
 ## English
 
@@ -16,7 +16,7 @@
 
 **When building, you now see which component cannot be fetched.** If the repo of a single component was blocked or deleted, building used to stop with a message like "GitHub is currently withholding this repository for legal reasons" without saying which component it was about. With more than 30 components that was a guessing game. Now the name is in the message, and you know right away what to deselect. Your existing pack stays untouched as before.
 
-**A note on the Picofly Toolbox.** The repo Ansem-SoD/Picofly was removed by GitHub in November after a DMCA notice. As long as there is no official replacement, the component cannot be downloaded. Deselect it and the pack builds as usual.
+**The Picofly Toolbox is no longer included.** GitHub blocked the repo Ansem-SoD/Picofly in November after a DMCA notice, so the file can no longer be downloaded there. If you had it selected, you do not need to do anything: your pack now simply builds without it.
 
 ---
 

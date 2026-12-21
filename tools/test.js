@@ -260,6 +260,9 @@ const builder = require(path.join(WURZEL, 'main/builder.js'));
   const aufloesen = (auswahl) => builder.expandSelection(auswahl);
   pruefe('Pflicht-Komponenten sind immer dabei',
     ['atmosphere', 'hekate'].every((id) => aufloesen([]).has(id)));
+  // Entfernte Komponenten stehen bei manchen noch in der settings.json
+  pruefe('eine entfernte Komponente in alter Auswahl stört den Build nicht',
+    !aufloesen(['picoflytoolbox', 'jksv']).has('picoflytoolbox') && aufloesen(['picoflytoolbox', 'jksv']).has('jksv'));
   for (const kaputt of ['text', 42, {}, null, undefined, [1, null, 'jksv']]) {
     try {
       aufloesen(kaputt);
