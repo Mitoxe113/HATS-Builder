@@ -155,8 +155,19 @@ async function copyToDrive(packDir, driveLetter, emit, signal) {
     throw new Error(mt('err.notEnoughSpace', fmtMb(scan.neededBytes), fmtMb(freeBytes)));
   }
 
-  const files = scan.files;
-  const totalBytes = scan.totalBytes;
+  return kopiereDateien(scan.files, root, emit, signal);
+}
+
+// Die eigentliche Kopierschleife, getrennt vom Laufwerks-Check, damit sie sich
+// auch mit einem gewöhnlichen Ordner als Ziel prüfen lässt.
+//
+// Das Kopieren muss asynchron laufen. Mit copyFileSync hielt die Schleife den
+// Hauptprozess bis zur letzten Datei fest: Der Klick auf "Abbrechen" kam als
+// IPC-Nachricht erst an, wenn ohnehin alles fertig war, und das Fenster stand
+// bei einer langsamen Karte minutenlang still. Mit await kommt der Hauptprozess
+// nach jeder Datei wieder zu Wort und sieht den Abbruch.
+async function kopiereDateien(files, root, emit, signal) {
+  const totalBytes = files.reduce((summe, f) => summe + f.size, 0);
   let doneBytes = 0;
   let doneFiles = 0;
   let lastEmit = 0;
@@ -168,7 +179,7 @@ async function copyToDrive(packDir, driveLetter, emit, signal) {
     // (z. B. "F:\") fälschlich EPERM, selbst mit recursive:true
     const targetDir = path.dirname(target);
     if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
-    fs.copyFileSync(file.abs, target);
+    await fs.promises.copyFile(file.abs, target);
     doneBytes += file.size;
     doneFiles += 1;
     const now = Date.now();
@@ -192,4 +203,4 @@ function fmtMb(bytes) {
   return `${Math.round((bytes || 0) / 1048576)} MB`;
 }
 
-module.exports = { listDrives, copyToDrive, previewCopy, isUserConfig };
+module.exports = { listDrives, copyToDrive, previewCopy, isUserConfig, kopiereDateien, listFiles };
