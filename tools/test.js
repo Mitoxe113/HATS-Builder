@@ -744,6 +744,49 @@ async function portableTauschPruefungen() {
   }
 }
 
+// Das Kopieren auf die Karte muss sich abbrechen lassen. Der Abbruch kommt
+// als IPC-Nachricht, also erst, wenn der Hauptprozess zwischendurch zu Wort
+// kommt. Ein Zeitgeber steht hier für diese Nachricht: Läuft die Schleife
+// synchron durch, feuert er erst, wenn längst alles kopiert ist.
+async function sdAbbruchPruefungen() {
+  abschnitt('Abbruch beim Kopieren auf die SD-Karte');
+  const sd = require(path.join(WURZEL, 'main/sd.js'));
+  const wurzel = fs.mkdtempSync(path.join(os.tmpdir(), 'hats-sd-'));
+  const quelle = path.join(wurzel, 'pack');
+  const ziel = path.join(wurzel, 'karte');
+  fs.mkdirSync(path.join(quelle, 'switch'), { recursive: true });
+  fs.mkdirSync(ziel);
+  const anzahl = 40;
+  for (let i = 0; i < anzahl; i++) fs.writeFileSync(path.join(quelle, 'switch', `datei${i}.nro`), 'x'.repeat(1000));
+  const dateien = sd.listFiles(quelle);
+
+  const ac = new AbortController();
+  const lauf = sd.kopiereDateien(dateien, ziel, () => {}, ac.signal);
+  setTimeout(() => ac.abort(), 0);
+  let abgebrochen = false;
+  try {
+    await lauf;
+  } catch {
+    abgebrochen = true;
+  }
+  const kopiert = fs.readdirSync(path.join(ziel, 'switch')).length;
+  pruefe('ein Abbruch während des Kopierens wird bemerkt', abgebrochen, `${kopiert} von ${anzahl} Dateien kopiert`);
+  pruefe('nach dem Abbruch wird nicht weiterkopiert', kopiert < anzahl, `${kopiert} von ${anzahl}`);
+
+  // Ohne Abbruch kommt alles an, samt Fortschrittsmeldung am Ende
+  const ziel2 = path.join(wurzel, 'karte2');
+  fs.mkdirSync(ziel2);
+  let letzte = null;
+  const ergebnis = await sd.kopiereDateien(dateien, ziel2, (e) => {
+    letzte = e;
+  });
+  pruefe('ohne Abbruch landen alle Dateien auf der Karte',
+    ergebnis.files === anzahl && fs.readdirSync(path.join(ziel2, 'switch')).length === anzahl, JSON.stringify(ergebnis));
+  pruefe('die letzte Fortschrittsmeldung zeigt den vollen Stand',
+    letzte && letzte.doneFiles === anzahl && letzte.doneBytes === letzte.totalBytes, JSON.stringify(letzte));
+  fs.rmSync(wurzel, { recursive: true, force: true });
+}
+
 // ── Ergebnis ────────────────────────────────────────────────────────────────
 downloadPruefungen()
   .catch((e) => nichtOk('Download-Prüfungen abgebrochen', e.message))
@@ -755,6 +798,8 @@ downloadPruefungen()
   .catch((e) => nichtOk('Prüfung zum portablen Update abgebrochen', e.message))
   .then(() => portableTauschPruefungen())
   .catch((e) => nichtOk('Prüfung zum Austausch der portablen EXE abgebrochen', e.message))
+  .then(() => sdAbbruchPruefungen())
+  .catch((e) => nichtOk('Prüfung zum Abbruch beim SD-Kopieren abgebrochen', e.message))
   .then(() => {
     console.log('');
     if (fehler) {
